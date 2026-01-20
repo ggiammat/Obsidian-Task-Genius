@@ -170,7 +170,8 @@ export class SettingsChangeDetector {
 			currentFP.enableWorkerProcessing !== defaultFP.enableWorkerProcessing ||
 			currentFP.enableFileMetadataParsing !== defaultFP.enableFileMetadataParsing ||
 			currentFP.enableTagBasedTaskParsing !== defaultFP.enableTagBasedTaskParsing ||
-			currentFP.enableMtimeOptimization !== defaultFP.enableMtimeOptimization
+			currentFP.enableMtimeOptimization !== defaultFP.enableMtimeOptimization ||
+			current.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren !== defaults.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren
 		);
 	}
 

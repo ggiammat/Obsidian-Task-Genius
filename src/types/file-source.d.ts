@@ -106,6 +106,8 @@ export interface FileTaskPropertiesConfig {
   defaultPriority?: number;
   /** Prefer frontmatter title over file renaming when updating task content */
   preferFrontmatterTitle: boolean;
+
+  considerCheckboxTasksAsChildren: boolean;
 }
 
 /** Relationship configuration */

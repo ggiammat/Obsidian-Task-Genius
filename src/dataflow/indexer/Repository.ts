@@ -122,6 +122,10 @@ export class Repository {
 		}
 	}
 
+	getFileTask(filepath: string) {
+ 	   return this.fileTasks.get(filepath);
+	}
+
 	/**
 	 * Update tasks for a specific file
 	 * @param filePath - Path of the file

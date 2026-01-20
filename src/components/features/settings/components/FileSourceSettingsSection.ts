@@ -92,6 +92,7 @@ function createEnableToggle(
 		);
 }
 
+
 /**
  * Create recognition strategies section
  */
@@ -620,6 +621,24 @@ function createFileTaskPropertiesSection(
 	new Setting(containerEl)
 		.setHeading()
 		.setName(t("Task Properties for Files"));
+
+	new Setting(containerEl)
+		.setName(t("Checkbox Tasks as children"))
+		.setDesc(
+			t(
+				"If enabled, Checkbox Tasks contained in the file will be treated as subtasks of the File Task itself."
+			)
+		)
+		.addToggle((toggle) => {
+			toggle.setValue(
+				config.fileTaskProperties.considerCheckboxTasksAsChildren
+			);
+			toggle.onChange(async(value) => {
+				plugin.settings.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren =
+					value;
+				await plugin.saveSettings();
+			});
+		});
 
 	new Setting(containerEl)
 		.setName(t("Task Title Source"))
