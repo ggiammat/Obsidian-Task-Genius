@@ -94,6 +94,9 @@ export function isNotCompleted(
 			!task.completed &&
 			!abandonedStatus.includes(task.status.toLowerCase()) &&
 			!completedStatus.includes(task.status.toLowerCase())
+		) || (
+			// TODO: add a setting to control this feature
+			task.completed && (task.metadata.completedDate ? task.metadata.completedDate > Date.now() - 1000 * 60 * 60 * 24 * 3 : false)
 		);
 	}
 
