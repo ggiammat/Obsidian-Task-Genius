@@ -1592,6 +1592,7 @@ export class KanbanComponent extends Component {
 			now.getDate(),
 		);
 		const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+		const endOfTomorrow = new Date(tomorrow.getTime() + 24 * 60 * 60 * 1000);
 		const weekFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
 		const twoWeeksFromNow = new Date(
 			today.getTime() + 14 * 24 * 60 * 60 * 1000,
@@ -1625,11 +1626,10 @@ export class KanbanComponent extends Component {
 			case "tomorrow":
 				return (
 					taskDateObj >= tomorrow &&
-					taskDateObj <
-						new Date(tomorrow.getTime() + 24 * 60 * 60 * 1000)
+					taskDateObj < endOfTomorrow
 				);
 			case "thisWeek":
-				return taskDateObj >= tomorrow && taskDateObj < weekFromNow;
+				return taskDateObj >= endOfTomorrow && taskDateObj < weekFromNow;
 			case "nextWeek":
 				return (
 					taskDateObj >= weekFromNow && taskDateObj < twoWeeksFromNow
