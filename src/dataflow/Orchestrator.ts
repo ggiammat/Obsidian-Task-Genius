@@ -788,6 +788,19 @@ export class DataflowOrchestrator {
 							file,
 							"high",
 						);
+
+						if(this.plugin.settings.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren){
+						const parentTask = this.repository.getFileTask(filePath)
+						if(parentTask){
+							for(const t of rawTasks){
+								if(!t.metadata.parent){
+									t.metadata.parent = parentTask.id
+									parentTask.metadata.children.push(t.id)
+								}
+							}
+						}
+					}
+
 					} else {
 						rawTasks = [];
 					}
@@ -1457,6 +1470,19 @@ export class DataflowOrchestrator {
 						const mtime = fileStat?.mtime;
 						const fileContent = await this.vault.cachedRead(file);
 
+
+						if(this.plugin.settings.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren){
+							const parentTask = this.repository.getFileTask(filePath)
+							if(parentTask){
+								for(const t of rawTasks){
+									if(!t.metadata.parent){
+										t.metadata.parent = parentTask.id
+										parentTask.metadata.children.push(t.id)
+									}
+								}
+							}
+						}
+
 						// Store parsed tasks with mtime (can happen in parallel)
 						const storePromise = this.storage.storeRaw(
 							filePath,
@@ -1599,6 +1625,20 @@ export class DataflowOrchestrator {
 					// Have raw cache but not augmented, need to re-augment
 					const rawTasks = rawCached.data;
 
+
+					if(this.plugin.settings.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren){
+						const parentTask = this.repository.getFileTask(filePath)
+						if(parentTask){
+							for(const t of rawTasks){
+								if(!t.metadata.parent){
+									t.metadata.parent = parentTask.id
+									parentTask.metadata.children.push(t.id)
+								}
+							}
+						}
+					}
+
+
 					// Get project data
 					const projectData =
 						await this.projectResolver.get(filePath);
@@ -1640,6 +1680,18 @@ export class DataflowOrchestrator {
 					const rawTasks = includeInline
 						? await this.parseFile(file, projectData.tgProject)
 						: [];
+
+					if(this.plugin.settings.fileSource.fileTaskProperties.considerCheckboxTasksAsChildren){
+						const parentTask = this.repository.getFileTask(filePath)
+						if(parentTask){
+							for(const t of rawTasks){
+								if(!t.metadata.parent){
+									t.metadata.parent = parentTask.id
+									parentTask.metadata.children.push(t.id)
+								}
+							}
+						}
+					}
 
 					// Store raw tasks with mtime
 					await this.storage.storeRaw(
