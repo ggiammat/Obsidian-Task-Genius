@@ -28,6 +28,8 @@ import {
 	isProjectReadonly,
 } from "@/utils/task/task-operations";
 import { getTaskStatusConfig } from "@/utils/status-cycle-resolver";
+import { createTreeViewTasks, findDateInTaskHierarchy, KanbanViewTask } from "./kanban-utils";
+
 
 export interface KanbanSortOption {
 	field:
@@ -51,6 +53,7 @@ export class KanbanComponent extends Component {
 	private columnSortableInstance: Sortable | null = null;
 	private tasks: Task[] = [];
 	private allTasks: Task[] = [];
+	private notFilteredTasks: Task[] = [];
 	private currentViewId = "kanban"; // 新增：当前视图ID
 	private columnOrder: string[] = [];
 	private params: {
@@ -385,9 +388,10 @@ export class KanbanComponent extends Component {
 		this.addChild(this.filterComponent); // Register as child component
 	}
 
-	public setTasks(newTasks: Task[]) {
+	public setTasks(newTasks: Task[], notFilteredTasks: Task[]) {
 		console.log("Kanban setting tasks:", newTasks.length);
 		this.allTasks = [...newTasks]; // Store the full list
+		this.notFilteredTasks = [...notFilteredTasks]
 
 		console.log(this.filterComponent);
 		// Update filter options based on the complete task list
@@ -748,6 +752,7 @@ export class KanbanComponent extends Component {
 					onFilterApply: this.handleFilterApply,
 					onColumnHide: (title) => this.handleColumnHide(title),
 				},
+				(event) => this.handleSortEnd(event)
 			);
 			this.addChild(column);
 			this.columns.push(column);
@@ -772,6 +777,7 @@ export class KanbanComponent extends Component {
 						onFilterApply: this.handleFilterApply,
 						onColumnHide: (title) => this.handleColumnHide(title),
 					},
+					(event) => this.handleSortEnd(event)
 				);
 				this.addChild(otherColumn); // Must call addChild first to trigger onload()
 				// Mark this as the Other column to prevent drag-in
@@ -781,7 +787,7 @@ export class KanbanComponent extends Component {
 		}
 	}
 
-	private getUnmatchedTasks(): Task[] {
+	private getUnmatchedTasks(): KanbanViewTask[] {
 		if (!this.selectedCycleId) {
 			return [];
 		}
@@ -798,7 +804,11 @@ export class KanbanComponent extends Component {
 		const cycleMarks = new Set(Object.values(selectedCycle.marks));
 
 		// Return tasks whose status is not in the cycle
-		return this.tasks.filter((task) => !cycleMarks.has(task.status || " "));
+		const unmatchedTasks = this.tasks.filter((task) => !cycleMarks.has(task.status || " "));
+
+		const res = createTreeViewTasks(unmatchedTasks, this.notFilteredTasks);
+
+		return res
 	}
 
 	private renderCustomColumns(
@@ -855,6 +865,7 @@ export class KanbanComponent extends Component {
 					onFilterApply: this.handleFilterApply,
 					onColumnHide: (title) => this.handleColumnHide(title),
 				},
+				(event) => this.handleSortEnd(event)
 			);
 			this.addChild(column);
 			this.columns.push(column);
@@ -1001,7 +1012,7 @@ export class KanbanComponent extends Component {
 		});
 	}
 
-	private getTasksForStatus(statusName: string): Task[] {
+	private getTasksForStatus(statusName: string): KanbanViewTask[] {
 		let allowedMarks: Set<string>;
 
 		if (this.selectedCycleId) {
@@ -1031,7 +1042,10 @@ export class KanbanComponent extends Component {
 
 		// Sort tasks within the status column based on selected sort option
 		tasksForStatus.sort((a, b) => this.compareTasks(a, b, this.sortOption));
-		return tasksForStatus;
+
+		const res = createTreeViewTasks(tasksForStatus, this.notFilteredTasks);
+
+		return res;
 	}
 
 	private compareTasks(
@@ -1531,7 +1545,7 @@ export class KanbanComponent extends Component {
 		}
 	}
 
-	private getTasksForProperty(groupBy: string, value: any): Task[] {
+	private getTasksForProperty(groupBy: string, value: any): KanbanViewTask[] {
 		// Filter tasks based on the groupBy property and value
 		const tasksForProperty = this.tasks.filter((task) => {
 			const metadata = task.metadata || {};
@@ -1577,7 +1591,9 @@ export class KanbanComponent extends Component {
 			return this.compareTasks(a, b, this.sortOption);
 		});
 
-		return tasksForProperty;
+		const res = createTreeViewTasks(tasksForProperty, this.notFilteredTasks);
+
+		return res;
 	}
 
 	private matchesDateCategory(
@@ -1612,6 +1628,11 @@ export class KanbanComponent extends Component {
 				break;
 		}
 
+
+		if (!taskDate) {
+			taskDate = findDateInTaskHierarchy(task, dateField, this.notFilteredTasks);
+		}
+		
 		if (!taskDate) {
 			return category === "none" || category === null || category === "";
 		}

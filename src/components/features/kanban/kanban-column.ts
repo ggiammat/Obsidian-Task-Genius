@@ -5,6 +5,8 @@ import TaskProgressBarPlugin from "@/index"; // Adjust path
 import { QuickCaptureModal } from "@/components/features/quick-capture/modals/QuickCaptureModalWithSwitch"; // Import QuickCaptureModal
 import { t } from "@/translations/helper"; // Import translation helper
 import { getTaskStatusConfig } from "@/utils/status-cycle-resolver";
+import { KanbanViewTask } from "./kanban-utils";
+import Sortable from "sortablejs";
 
 const BATCH_SIZE = 20; // Number of cards to load at a time
 
@@ -25,7 +27,7 @@ export class KanbanColumnComponent extends Component {
 		private plugin: TaskProgressBarPlugin,
 		private containerEl: HTMLElement,
 		public statusName: string, // e.g., "Todo", "In Progress"
-		private tasks: Task[],
+		private tasks: KanbanViewTask[],
 		private params: {
 			onTaskStatusUpdate?: (
 				taskId: string,
@@ -40,6 +42,7 @@ export class KanbanColumnComponent extends Component {
 			) => void;
 			onColumnHide?: (columnTitle: string) => void;
 		},
+		private handleSortEnd: (event: Sortable.SortableEvent) => void
 	) {
 		super();
 	}
@@ -186,6 +189,7 @@ export class KanbanColumnComponent extends Component {
 				this.contentEl,
 				task,
 				this.params,
+				this.handleSortEnd
 			);
 			this.addChild(card); // Register for lifecycle
 			this.cards.push(card);
@@ -209,13 +213,14 @@ export class KanbanColumnComponent extends Component {
 	}
 
 	// Optional: Method to add a card component if tasks are updated dynamically
-	addCard(task: Task) {
+	addCard(task: KanbanViewTask) {
 		const card = new KanbanCardComponent(
 			this.app,
 			this.plugin,
 			this.contentEl,
 			task,
 			this.params,
+			this.handleSortEnd
 		);
 		this.addChild(card);
 		this.cards.push(card);
@@ -236,7 +241,7 @@ export class KanbanColumnComponent extends Component {
 	}
 
 	// Update tasks and refresh the column
-	public updateTasks(newTasks: Task[]) {
+	public updateTasks(newTasks: KanbanViewTask[]) {
 		this.tasks = newTasks;
 
 		// Update count in header

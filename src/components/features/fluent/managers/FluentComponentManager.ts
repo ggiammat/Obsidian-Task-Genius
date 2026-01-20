@@ -850,7 +850,7 @@ export class FluentComponentManager extends Component {
 		if (this.isContentBasedView(viewId)) {
 			switch (viewMode) {
 				case "kanban":
-					this.kanbanComponent?.setTasks?.(filteredTasks);
+					this.kanbanComponent?.setTasks?.(filteredTasks, tasks);
 					break;
 				case "calendar":
 					this.calendarComponent?.setTasks?.(filteredTasks);

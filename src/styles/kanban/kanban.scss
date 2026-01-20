@@ -238,12 +238,20 @@
 	box-shadow: var(--shadow-m);
 }
 
+.tg-kanban-card-subtask {
+	border: None;
+}
+
+.tg-kanban-card-not-in-column > .tg-kanban-card-container .tg-kanban-card-content {
+	color: var(--text-muted);
+}
+
 .tg-kanban-card.task-completed {
 	background-color: var(--background-secondary);
 	opacity: 0.7;
 }
 
-.tg-kanban-card.task-completed .tg-kanban-card-content {
+.tg-kanban-card.task-completed > .tg-kanban-card-container .tg-kanban-card-content {
 	text-decoration: line-through;
 	color: var(--text-muted);
 }

@@ -6,6 +6,8 @@ import { KanbanSpecificConfig } from "@/common/setting-definition";
 import { createTaskCheckbox } from "@/components/features/task/view/details";
 import { getEffectiveProject } from "@/utils/task/task-operations";
 import { sanitizePriorityForClass } from "@/utils/task/priority-utils";
+import { KanbanViewTask } from "./kanban-utils";
+import Sortable from "sortablejs";
 
 /**
  * Cache for CSS custom property tag colors to prevent layout thrashing.
@@ -24,11 +26,12 @@ export function clearTagColorCache(): void {
 
 export class KanbanCardComponent extends Component {
 	public element: HTMLElement;
-	private task: Task;
+	private task: KanbanViewTask;
 	private plugin: TaskProgressBarPlugin;
 	private markdownRenderer: MarkdownRendererComponent;
 	private contentEl: HTMLElement;
 	private metadataEl: HTMLElement;
+	private subTasksEl: HTMLDivElement;
 
 	// Events (Optional, could be handled by DragManager or view)
 	// public onCardClick: (task: Task) => void;
@@ -38,7 +41,7 @@ export class KanbanCardComponent extends Component {
 		private app: App,
 		plugin: TaskProgressBarPlugin,
 		private containerEl: HTMLElement, // The column's contentEl where the card should be added
-		task: Task,
+		task: KanbanViewTask,
 		private params: {
 			onTaskSelected?: (task: Task) => void;
 			onTaskCompleted?: (task: Task) => void;
@@ -48,6 +51,7 @@ export class KanbanCardComponent extends Component {
 				value: string | number | string[],
 			) => void;
 		} = {},
+		private handleSortEnd: (event: Sortable.SortableEvent) => void
 	) {
 		super();
 		this.plugin = plugin;
@@ -56,7 +60,7 @@ export class KanbanCardComponent extends Component {
 
 	override onload(): void {
 		this.element = this.containerEl.createDiv({
-			cls: "tg-kanban-card",
+			cls: "tg-kanban-card" + (this.task.parentTask ? " tg-kanban-card-subtask" : "") + (!this.task.isInColumn ? " tg-kanban-card-not-in-column" : ""),
 			attr: { "data-task-id": this.task.id },
 		});
 
@@ -110,21 +114,71 @@ export class KanbanCardComponent extends Component {
 					checkbox.hide();
 				}
 
+				if (!this.task.isInColumn) {
+					checkbox.hide();
+				}
+
 				this.contentEl = el.createDiv("tg-kanban-card-content");
 			},
 		);
 		this.renderMarkdown();
 
-		// --- Card Metadata ---
-		this.metadataEl = this.element.createDiv({
-			cls: "tg-kanban-card-metadata",
-		});
-		this.renderMetadata();
+		if (this.task.isInColumn) {
 
-		// --- Context Menu ---
-		this.registerDomEvent(this.element, "contextmenu", (event) => {
-			this.params.onTaskContextMenu?.(event, this.task);
+			// --- Card Metadata ---
+			this.metadataEl = this.element.createDiv({
+				cls: "tg-kanban-card-metadata",
+			});
+			this.renderMetadata();
+
+			// --- Context Menu ---
+			this.registerDomEvent(this.element, "contextmenu", (event) => {
+				this.params.onTaskContextMenu?.(event, this.task);
+			});
+
+
+		}
+
+		this.subTasksEl = this.element.createDiv("tg-kanban-card-subtasks");
+		const cards: KanbanCardComponent[] = [];
+		const isMobile = false;
+
+		this.task.subTasks?.forEach((subTask) => {
+
+			const card = new KanbanCardComponent(
+				this.app,
+				this.plugin,
+				this.subTasksEl,
+				subTask,
+				this.params,
+				this.handleSortEnd
+			);
+			this.addChild(card); // Register for lifecycle
+			card.load(); // Load should handle appending to the DOM if not done already
+			cards.push(card);
 		});
+
+		const instance = Sortable.create(this.containerEl, {
+			group: "kanban-group",
+			animation: 150,
+			ghostClass: "tg-kanban-card-ghost",
+			dragClass: "tg-kanban-card-dragging",
+			// Mobile-specific optimizations
+			delay: isMobile ? 150 : 0, // Longer delay on mobile to distinguish from scroll
+			touchStartThreshold: isMobile ? 5 : 3, // More threshold on mobile
+			forceFallback: false, // Use native HTML5 drag when possible
+			fallbackOnBody: true, // Append ghost to body for better mobile performance
+			// Scroll settings for mobile
+			filter: ".tg-kanban-card-not-in-column",
+			scroll: true, // Enable auto-scrolling
+			scrollSensitivity: isMobile ? 50 : 30, // Higher sensitivity on mobile
+			scrollSpeed: isMobile ? 15 : 10, // Faster scroll on mobile
+			bubbleScroll: true, // Enable bubble scrolling for nested containers
+			onEnd: (event) => {
+				this.handleSortEnd(event);
+			},
+		});
+		
 	}
 
 	override onunload(): void {
@@ -361,7 +415,7 @@ export class KanbanCardComponent extends Component {
 	}
 
 	// Optional: Method to update card display if task data changes
-	public updateTask(newTask: Task) {
+	public updateTask(newTask: KanbanViewTask) {
 		const oldTask = this.task;
 		this.task = newTask;
 
